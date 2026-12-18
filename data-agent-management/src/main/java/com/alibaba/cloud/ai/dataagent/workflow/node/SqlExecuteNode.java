@@ -43,6 +43,7 @@ import com.alibaba.cloud.ai.dataagent.util.JsonParseUtil;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
 import com.alibaba.cloud.ai.dataagent.util.MarkdownParserUtil;
 import com.alibaba.cloud.ai.dataagent.util.PlanProcessUtil;
+import com.alibaba.cloud.ai.dataagent.util.SqlSafetyValidator;
 import com.alibaba.cloud.ai.dataagent.util.StateUtil;
 import com.alibaba.cloud.ai.graph.GraphResponse;
 import com.alibaba.cloud.ai.graph.OverAllState;
@@ -93,6 +94,13 @@ public class SqlExecuteNode implements NodeAction {
 		String sqlQuery = StateUtil.getStringValue(state, SQL_GENERATE_OUTPUT);
 		sqlQuery = nl2SqlService.sqlTrim(sqlQuery);
 
+		// 只读安全校验：LLM生成的SQL必须通过校验才能执行，未通过走已有的SQL重试链路
+		String safetyViolation = SqlSafetyValidator.validate(sqlQuery);
+		if (safetyViolation != null) {
+			log.warn("Unsafe SQL blocked: {}, reason: {}", sqlQuery, safetyViolation);
+			return rejectUnsafeSql(state, sqlQuery, safetyViolation);
+		}
+
 		log.info("Executing SQL query: {}", sqlQuery);
 
 		// Get the agent ID from the state
@@ -107,6 +115,22 @@ public class SqlExecuteNode implements NodeAction {
 		DbConfigBO dbConfig = databaseUtil.getAgentDbConfig(agentId);
 
 		return executeSqlQuery(state, currentStep, sqlQuery, dbConfig, agentId);
+	}
+
+	/**
+	 * 构建SQL安全校验失败的返回结果：不执行SQL，通过SQL_REGENERATE_REASON复用已有重试链路
+	 */
+	private Map<String, Object> rejectUnsafeSql(OverAllState state, String sqlQuery, String violation) {
+		String message = "SQL安全校验未通过：" + violation;
+		Map<String, Object> result = Map.of(SQL_REGENERATE_REASON, SqlRetryDto.sqlExecute(message));
+		Flux<ChatResponse> displayFlux = Flux.just(
+				ChatResponseUtil.createPureResponse(TextType.SQL.getStartSign()),
+				ChatResponseUtil.createResponse(sqlQuery),
+				ChatResponseUtil.createPureResponse(TextType.SQL.getEndSign()),
+				ChatResponseUtil.createResponse(message));
+		Flux<GraphResponse<StreamingOutput>> generator = FluxUtil.createStreamingGeneratorWithMessages(this.getClass(),
+				state, v -> result, displayFlux);
+		return Map.of(SQL_EXECUTE_NODE_OUTPUT, generator);
 	}
 
 	/**
