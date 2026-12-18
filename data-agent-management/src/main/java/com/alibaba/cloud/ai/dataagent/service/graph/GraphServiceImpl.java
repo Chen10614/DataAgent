@@ -23,6 +23,7 @@ import com.alibaba.cloud.ai.dataagent.service.graph.Context.MultiTurnContextMana
 import com.alibaba.cloud.ai.dataagent.service.graph.Context.StreamContext;
 import com.alibaba.cloud.ai.dataagent.vo.GraphNodeResponse;
 import com.alibaba.cloud.ai.graph.*;
+import com.alibaba.cloud.ai.graph.checkpoint.config.SaverConfig;
 import com.alibaba.cloud.ai.graph.exception.GraphRunnerException;
 import com.alibaba.cloud.ai.graph.exception.GraphStateException;
 import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
@@ -50,6 +51,8 @@ public class GraphServiceImpl implements GraphService {
 
 	private final CompiledGraph compiledGraph;
 
+	private final CompiledGraph nl2sqlGraph;
+
 	private final ExecutorService executor;
 
 	private final ConcurrentHashMap<String, StreamContext> streamContextMap = new ConcurrentHashMap<>();
@@ -62,6 +65,8 @@ public class GraphServiceImpl implements GraphService {
 			MultiTurnContextManager multiTurnContextManager, LangfuseService langfuseReporter)
 			throws GraphStateException {
 		this.compiledGraph = stateGraph.compile(CompileConfig.builder().interruptBefore(HUMAN_FEEDBACK_NODE).build());
+		// 独立 NL2SQL 调用不保存或恢复检查点，避免提前结束时返回上一题的 SQL。
+		this.nl2sqlGraph = stateGraph.compile(CompileConfig.builder().saverConfig(new SaverConfig()).build());
 		this.executor = executorService;
 		this.multiTurnContextManager = multiTurnContextManager;
 		this.langfuseReporter = langfuseReporter;
@@ -69,9 +74,9 @@ public class GraphServiceImpl implements GraphService {
 
 	@Override
 	public String nl2sql(String naturalQuery, String agentId) throws GraphRunnerException {
-		OverAllState state = compiledGraph
+		OverAllState state = nl2sqlGraph
 			.invoke(Map.of(IS_ONLY_NL2SQL, true, INPUT_KEY, naturalQuery, AGENT_ID, agentId),
-					RunnableConfig.builder().build())
+					RunnableConfig.builder().threadId(UUID.randomUUID().toString()).build())
 			.orElseThrow();
 		return state.value(SQL_GENERATE_OUTPUT, "");
 	}

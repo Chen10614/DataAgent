@@ -1,0 +1,158 @@
+{
+  "datasetId": "product-db-schema-v2",
+  "annotationStatus": "candidate",
+  "annotationBasis": "根据现有参考 SQL 和示例表结构整理，尚未经独立业务验收；不代表唯一合法 SQL 所需的表集合。题目已明确输出列和下单日期口径；参考SQL未改动。",
+  "tableUniverse": ["users", "products", "orders", "order_items", "categories", "product_categories"],
+  "cases": [
+    {
+      "id": "e01",
+      "query": "订单总共有多少条？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e02",
+      "query": "已完成的订单有多少条？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e03",
+      "query": "各订单状态分别有多少条订单？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e04",
+      "query": "平台一共有多少注册用户？",
+      "relevantIds": ["users"]
+    },
+    {
+      "id": "e05",
+      "query": "商品总数是多少？",
+      "relevantIds": ["products"]
+    },
+    {
+      "id": "e06",
+      "query": "商品分类数量是多少？",
+      "relevantIds": ["categories"]
+    },
+    {
+      "id": "e07",
+      "query": "列出所有用户的用户名。",
+      "relevantIds": ["users"]
+    },
+    {
+      "id": "e08",
+      "query": "最贵的商品叫什么名字，价格是多少？",
+      "relevantIds": ["products"]
+    },
+    {
+      "id": "e09",
+      "query": "平均每笔订单的金额是多少？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e10",
+      "query": "2025年6月1日到6月7日，每天分别有多少笔订单？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e11",
+      "query": "已完成的订单中，按下单日期（order_date）统计每天的销售额（订单总金额之和）。只返回下单日期和销售额两列，不限定统计时间范围。",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e12",
+      "query": "按销量（购买数量合计）排名前5的商品是哪些？给出商品名和销量。",
+      "relevantIds": ["order_items", "products"]
+    },
+    {
+      "id": "e13",
+      "query": "按销售额（购买数量乘以成交单价）排名前5的商品是哪些？给出商品名和销售额。",
+      "relevantIds": ["order_items", "products"]
+    },
+    {
+      "id": "e14",
+      "query": "每个分类下有多少个商品？只返回分类名称和商品数量两列，不返回分类ID。",
+      "relevantIds": ["categories", "product_categories"]
+    },
+    {
+      "id": "e15",
+      "query": "咖啡机属于哪些分类？只返回分类名称一列，不返回分类ID。",
+      "relevantIds": ["categories", "product_categories", "products"]
+    },
+    {
+      "id": "e16",
+      "query": "按订单明细统计每个分类的销售额（同一商品属于多个分类时，在每个分类下都重复计入），给出分类名和销售额。",
+      "relevantIds": ["order_items", "product_categories", "categories"]
+    },
+    {
+      "id": "e17",
+      "query": "哪些商品从来没有被购买过？只返回商品名称一列，不返回商品ID。",
+      "relevantIds": ["products", "order_items"]
+    },
+    {
+      "id": "e18",
+      "query": "用户alice的消费总金额（按订单金额合计）是多少？",
+      "relevantIds": ["orders", "users"]
+    },
+    {
+      "id": "e19",
+      "query": "每个用户分别下了多少笔订单？给出用户名和订单数。",
+      "relevantIds": ["users", "orders"]
+    },
+    {
+      "id": "e20",
+      "query": "消费总金额最高的用户是谁？给出用户名和金额。",
+      "relevantIds": ["users", "orders"]
+    },
+    {
+      "id": "e21",
+      "query": "库存少于50的商品有哪些？只返回商品名称一列，不返回商品ID或库存数量。",
+      "relevantIds": ["products"]
+    },
+    {
+      "id": "e22",
+      "query": "待处理（pending）订单的总金额是多少？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e23",
+      "query": "已取消的订单有多少条，总金额是多少？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e24",
+      "query": "每个商品被下单了多少次（按订单明细行数计）？没有下单过的商品计为0，给出商品名和次数。",
+      "relevantIds": ["products", "order_items"]
+    },
+    {
+      "id": "e25",
+      "query": "单笔金额最大的订单是哪一笔？给出订单号、金额和下单用户名。",
+      "relevantIds": ["orders", "users"]
+    },
+    {
+      "id": "e26",
+      "query": "2025年6月5日到6月7日，已完成的订单有多少条？",
+      "relevantIds": ["orders"]
+    },
+    {
+      "id": "e27",
+      "query": "每个分类下商品的平均价格是多少？只返回分类名称和平均价格两列，不返回分类ID。",
+      "relevantIds": ["categories", "product_categories", "products"]
+    },
+    {
+      "id": "e28",
+      "query": "购买过电子产品分类下商品的用户一共有多少个（去重）？",
+      "relevantIds": ["orders", "order_items", "product_categories", "categories"]
+    },
+    {
+      "id": "e29",
+      "query": "哪些用户购买过2个及以上不同分类的商品？给出用户名和分类数。",
+      "relevantIds": ["users", "orders", "order_items", "product_categories", "categories"]
+    },
+    {
+      "id": "e30",
+      "query": "有多少笔订单的订单总金额与订单明细金额合计（数量乘以单价之和）不一致？",
+      "relevantIds": ["orders", "order_items"]
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+[
+  {
+    "id": "e01",
+    "question": "订单总共有多少条？",
+    "expectedSql": "SELECT COUNT(*) FROM orders",
+    "difficulty": "easy",
+    "tags": ["基础聚合"]
+  },
+  {
+    "id": "e02",
+    "question": "已完成的订单有多少条？",
+    "expectedSql": "SELECT COUNT(*) FROM orders WHERE status = 'completed'",
+    "difficulty": "easy",
+    "tags": ["基础聚合", "条件过滤"]
+  },
+  {
+    "id": "e03",
+    "question": "各订单状态分别有多少条订单？",
+    "expectedSql": "SELECT status, COUNT(*) FROM orders GROUP BY status",
+    "difficulty": "easy",
+    "tags": ["基础聚合", "分组统计"]
+  },
+  {
+    "id": "e04",
+    "question": "平台一共有多少注册用户？",
+    "expectedSql": "SELECT COUNT(*) FROM users",
+    "difficulty": "easy",
+    "tags": ["基础聚合"]
+  },
+  {
+    "id": "e05",
+    "question": "商品总数是多少？",
+    "expectedSql": "SELECT COUNT(*) FROM products",
+    "difficulty": "easy",
+    "tags": ["基础聚合"]
+  },
+  {
+    "id": "e06",
+    "question": "商品分类数量是多少？",
+    "expectedSql": "SELECT COUNT(*) FROM categories",
+    "difficulty": "easy",
+    "tags": ["基础聚合"]
+  },
+  {
+    "id": "e07",
+    "question": "列出所有用户的用户名。",
+    "expectedSql": "SELECT username FROM users ORDER BY id",
+    "difficulty": "easy",
+    "tags": ["基础查询"]
+  },
+  {
+    "id": "e08",
+    "question": "最贵的商品叫什么名字，价格是多少？",
+    "expectedSql": "SELECT name, price FROM products ORDER BY price DESC LIMIT 1",
+    "difficulty": "easy",
+    "tags": ["排序分页"]
+  },
+  {
+    "id": "e09",
+    "question": "平均每笔订单的金额是多少？",
+    "expectedSql": "SELECT AVG(total_amount) FROM orders",
+    "difficulty": "easy",
+    "tags": ["基础聚合"]
+  },
+  {
+    "id": "e10",
+    "question": "2025年6月1日到6月7日，每天分别有多少笔订单？",
+    "expectedSql": "SELECT DATE(order_date), COUNT(*) FROM orders WHERE order_date >= '2025-06-01 00:00:00' AND order_date < '2025-06-08 00:00:00' GROUP BY DATE(order_date) ORDER BY DATE(order_date)",
+    "difficulty": "medium",
+    "tags": ["时间窗口", "分组统计"]
+  },
+  {
+    "id": "e11",
+    "question": "已完成的订单中，按下单日期（order_date）统计每天的销售额（订单总金额之和）。只返回下单日期和销售额两列，不限定统计时间范围。",
+    "expectedSql": "SELECT DATE(order_date), SUM(total_amount) FROM orders WHERE status = 'completed' GROUP BY DATE(order_date) ORDER BY DATE(order_date)",
+    "difficulty": "medium",
+    "tags": ["时间窗口", "条件过滤", "分组统计"]
+  },
+  {
+    "id": "e12",
+    "question": "按销量（购买数量合计）排名前5的商品是哪些？给出商品名和销量。",
+    "expectedSql": "SELECT p.name, SUM(oi.quantity) AS total_qty FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.id, p.name ORDER BY total_qty DESC LIMIT 5",
+    "difficulty": "medium",
+    "tags": ["连接查询", "排序分页", "聚合"]
+  },
+  {
+    "id": "e13",
+    "question": "按销售额（购买数量乘以成交单价）排名前5的商品是哪些？给出商品名和销售额。",
+    "expectedSql": "SELECT p.name, SUM(oi.quantity * oi.unit_price) AS revenue FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.id, p.name ORDER BY revenue DESC LIMIT 5",
+    "difficulty": "medium",
+    "tags": ["连接查询", "排序分页", "聚合"]
+  },
+  {
+    "id": "e14",
+    "question": "每个分类下有多少个商品？只返回分类名称和商品数量两列，不返回分类ID。",
+    "expectedSql": "SELECT c.name, COUNT(pc.product_id) FROM categories c JOIN product_categories pc ON pc.category_id = c.id GROUP BY c.id, c.name ORDER BY c.name",
+    "difficulty": "medium",
+    "tags": ["连接查询", "分组统计"]
+  },
+  {
+    "id": "e15",
+    "question": "咖啡机属于哪些分类？只返回分类名称一列，不返回分类ID。",
+    "expectedSql": "SELECT c.name FROM categories c JOIN product_categories pc ON pc.category_id = c.id JOIN products p ON p.id = pc.product_id WHERE p.name = '咖啡机'",
+    "difficulty": "medium",
+    "tags": ["连接查询", "多对多"]
+  },
+  {
+    "id": "e16",
+    "question": "按订单明细统计每个分类的销售额（同一商品属于多个分类时，在每个分类下都重复计入），给出分类名和销售额。",
+    "expectedSql": "SELECT c.name, SUM(oi.quantity * oi.unit_price) AS revenue FROM order_items oi JOIN product_categories pc ON pc.product_id = oi.product_id JOIN categories c ON c.id = pc.category_id GROUP BY c.id, c.name ORDER BY revenue DESC",
+    "difficulty": "hard",
+    "tags": ["连接查询", "多对多陷阱", "口径说明"]
+  },
+  {
+    "id": "e17",
+    "question": "哪些商品从来没有被购买过？只返回商品名称一列，不返回商品ID。",
+    "expectedSql": "SELECT p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)",
+    "difficulty": "medium",
+    "tags": ["反连接"]
+  },
+  {
+    "id": "e18",
+    "question": "用户alice的消费总金额（按订单金额合计）是多少？",
+    "expectedSql": "SELECT SUM(o.total_amount) FROM orders o JOIN users u ON u.id = o.user_id WHERE u.username = 'alice'",
+    "difficulty": "medium",
+    "tags": ["连接查询", "聚合"]
+  },
+  {
+    "id": "e19",
+    "question": "每个用户分别下了多少笔订单？给出用户名和订单数。",
+    "expectedSql": "SELECT u.username, COUNT(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.username ORDER BY u.id",
+    "difficulty": "medium",
+    "tags": ["外连接", "分组统计"]
+  },
+  {
+    "id": "e20",
+    "question": "消费总金额最高的用户是谁？给出用户名和金额。",
+    "expectedSql": "SELECT u.username, SUM(o.total_amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.username ORDER BY total DESC LIMIT 1",
+    "difficulty": "medium",
+    "tags": ["连接查询", "排序分页", "聚合"]
+  },
+  {
+    "id": "e21",
+    "question": "库存少于50的商品有哪些？只返回商品名称一列，不返回商品ID或库存数量。",
+    "expectedSql": "SELECT name FROM products WHERE stock < 50 ORDER BY stock",
+    "difficulty": "easy",
+    "tags": ["条件过滤"]
+  },
+  {
+    "id": "e22",
+    "question": "待处理（pending）订单的总金额是多少？",
+    "expectedSql": "SELECT SUM(total_amount) FROM orders WHERE status = 'pending'",
+    "difficulty": "easy",
+    "tags": ["条件过滤", "聚合"]
+  },
+  {
+    "id": "e23",
+    "question": "已取消的订单有多少条，总金额是多少？",
+    "expectedSql": "SELECT COUNT(*), SUM(total_amount) FROM orders WHERE status = 'cancelled'",
+    "difficulty": "medium",
+    "tags": ["条件过滤", "多列聚合"]
+  },
+  {
+    "id": "e24",
+    "question": "每个商品被下单了多少次（按订单明细行数计）？没有下单过的商品计为0，给出商品名和次数。",
+    "expectedSql": "SELECT p.name, COUNT(oi.id) FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id GROUP BY p.id, p.name ORDER BY p.id",
+    "difficulty": "medium",
+    "tags": ["外连接", "分组统计"]
+  },
+  {
+    "id": "e25",
+    "question": "单笔金额最大的订单是哪一笔？给出订单号、金额和下单用户名。",
+    "expectedSql": "SELECT o.id, o.total_amount, u.username FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.total_amount DESC LIMIT 1",
+    "difficulty": "medium",
+    "tags": ["连接查询", "排序分页"]
+  },
+  {
+    "id": "e26",
+    "question": "2025年6月5日到6月7日，已完成的订单有多少条？",
+    "expectedSql": "SELECT COUNT(*) FROM orders WHERE status = 'completed' AND order_date >= '2025-06-05 00:00:00' AND order_date < '2025-06-08 00:00:00'",
+    "difficulty": "medium",
+    "tags": ["时间窗口", "条件过滤"]
+  },
+  {
+    "id": "e27",
+    "question": "每个分类下商品的平均价格是多少？只返回分类名称和平均价格两列，不返回分类ID。",
+    "expectedSql": "SELECT c.name, AVG(p.price) FROM categories c JOIN product_categories pc ON pc.category_id = c.id JOIN products p ON p.id = pc.product_id GROUP BY c.id, c.name ORDER BY c.name",
+    "difficulty": "medium",
+    "tags": ["连接查询", "聚合"]
+  },
+  {
+    "id": "e28",
+    "question": "购买过电子产品分类下商品的用户一共有多少个（去重）？",
+    "expectedSql": "SELECT COUNT(DISTINCT o.user_id) FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN product_categories pc ON pc.product_id = oi.product_id JOIN categories c ON c.id = pc.category_id WHERE c.name = '电子产品'",
+    "difficulty": "hard",
+    "tags": ["多表连接", "去重统计"]
+  },
+  {
+    "id": "e29",
+    "question": "哪些用户购买过2个及以上不同分类的商品？给出用户名和分类数。",
+    "expectedSql": "SELECT u.username, COUNT(DISTINCT c.id) AS category_count FROM users u JOIN orders o ON o.user_id = u.id JOIN order_items oi ON oi.order_id = o.id JOIN product_categories pc ON pc.product_id = oi.product_id JOIN categories c ON c.id = pc.category_id GROUP BY u.id, u.username HAVING COUNT(DISTINCT c.id) >= 2",
+    "difficulty": "hard",
+    "tags": ["多表连接", "多对多", "HAVING过滤"]
+  },
+  {
+    "id": "e30",
+    "question": "有多少笔订单的订单总金额与订单明细金额合计（数量乘以单价之和）不一致？",
+    "expectedSql": "SELECT COUNT(*) FROM orders o WHERE o.total_amount <> (SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) FROM order_items oi WHERE oi.order_id = o.id)",
+    "difficulty": "hard",
+    "tags": ["相关子查询", "口径校验"]
+  }
+]
