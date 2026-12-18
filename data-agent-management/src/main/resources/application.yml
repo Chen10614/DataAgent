@@ -10,9 +10,9 @@ springdoc:
 # 存储 DataAgent 业务数据的数据库，并非Agent分析数据的来源
 spring:
   datasource:
-    url: ${DATA_AGENT_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/saa_data_agent?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai}
+    url: ${DATA_AGENT_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/dataagent?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai}
     username: ${DATA_AGENT_DATASOURCE_USERNAME:root}
-    password: ${DATA_AGENT_DATASOURCE_PASSWORD:root}
+    password: ${DATA_AGENT_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
   sql:
@@ -23,9 +23,18 @@ spring:
       continue-on-error: true
       separator: ;
       encoding: utf-8
+  elasticsearch:
+    uris: ${SPRING_ELASTICSEARCH_URIS:http://127.0.0.1:9200}
   ai:
     vectorstore:
-      type: simple
+      # 向量库类型，默认使用 Elasticsearch；如需回退内存实现可设为 simple
+      type: ${VECTOR_STORE_TYPE:elasticsearch}
+      elasticsearch:
+        index-name: ${VECTOR_STORE_INDEX_NAME:spring-ai-document-index}
+        # 必须与当前 EMBEDDING 模型的实际维度一致（qwen3.7-text-embedding-flash 为 1024）
+        dimensions: ${VECTOR_STORE_DIMENSIONS:1024}
+        initialize-schema: true
+        similarity: cosine
     alibaba:
       data-agent:
         vector-store:
@@ -33,6 +42,10 @@ spring:
           table-similarity-threshold: 0.2
           default-topk-limit: 8
           default-similarity-threshold: 0.4
+          # 开启 BM25 关键词 + 向量检索的 RRF 混合检索
+          enable-hybrid-search: true
+          # BM25 分值与余弦相似度不同尺度，中文短查询下 0.5 会过度过滤
+          elasticsearch-min-score: 0.1
         llm-service-type: stream
         code-executor:
           # 运行Python代码的环境（生产环境建议使用docker，不建议使用local）
